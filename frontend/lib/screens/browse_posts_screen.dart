@@ -213,11 +213,14 @@ class _BrowsePostsScreenState extends State<BrowsePostsScreen> {
                                     const SizedBox(height: 16),
                                     Row(
                                       children: [
-                                        Text(
-                                          'Campus: ${post.campus} • Posted: ${post.createdAt.month}/${post.createdAt.day}',
-                                          style: theme.textTheme.bodySmall,
+                                        Expanded(
+                                          child: Text(
+                                            'Campus: ${post.campus} • Posted: ${post.createdAt.month}/${post.createdAt.day}',
+                                            style: theme.textTheme.bodySmall,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
-                                        const Spacer(),
+                                        const SizedBox(width: 8),
                                         alreadyRequested
                                             ? const OutlinedButton(
                                                 onPressed: null,
@@ -239,8 +242,11 @@ class _BrowsePostsScreenState extends State<BrowsePostsScreen> {
                                                     );
                                                   }
                                                 },
-                                                icon: const Icon(Icons.handshake, size: 18),
+                                                icon: const Icon(Icons.handshake, size: 16),
                                                 label: const Text('Offer to tutor'),
+                                                style: FilledButton.styleFrom(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                                ),
                                               ),
                                       ],
                                     ),
