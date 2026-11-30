@@ -32,7 +32,7 @@ class StudyFirstApp extends StatelessWidget {
           ),
           scaffoldBackgroundColor: const Color(0xFFFAF5F3),
           useMaterial3: true,
-          cardTheme: CardThemeData(
+          cardTheme: CardTheme(
             color: Colors.white,
             elevation: 1,
             shape: RoundedRectangleBorder(
