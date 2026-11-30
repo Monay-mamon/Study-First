@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'data/app_state.dart';
@@ -5,7 +6,13 @@ import 'screens/home_screen.dart';
 import 'screens/profile_setup_screen.dart';
 import 'screens/welcome_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase initialization error: $e');
+  }
   runApp(const StudyFirstApp());
 }
 
@@ -25,7 +32,7 @@ class StudyFirstApp extends StatelessWidget {
           ),
           scaffoldBackgroundColor: const Color(0xFFFAF5F3),
           useMaterial3: true,
-          cardTheme: CardTheme(
+          cardTheme: CardThemeData(
             color: Colors.white,
             elevation: 1,
             shape: RoundedRectangleBorder(

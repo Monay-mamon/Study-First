@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import '../services/firestore_service.dart';
 
 // Demo users: alice, bob, charlie (password: demo123)
 class AppState extends ChangeNotifier {
@@ -9,13 +10,68 @@ class AppState extends ChangeNotifier {
   List<TutorOffer> _offers = [];
   List<AppNotification> _notifications = [];
   List<TutoringSession> _sessions = [];
+  bool _isLoadingFromFirestore = false;
 
-  AppState() {
-    _seedDemoUsers();
-    _seedDemoPosts();
-    _seedDemoOffers();
-    _seedDemoNotifications();
-    _seedDemoSessions();
+  bool get isLoadingFromFirestore => _isLoadingFromFirestore;
+
+  AppState({bool seedDemoData = false}) {
+    if (seedDemoData) {
+      _seedDemoUsers();
+      _seedDemoPosts();
+      _seedDemoOffers();
+      _seedDemoNotifications();
+      _seedDemoSessions();
+    }
+    syncFromFirestore();
+  }
+
+  Future<void> syncFromFirestore() async {
+    _isLoadingFromFirestore = true;
+    notifyListeners();
+
+    try {
+      final remoteUsers = await FirestoreService.instance.fetchUsers();
+      if (remoteUsers.isNotEmpty) {
+        _users.clear();
+        _users.addAll(remoteUsers);
+      }
+
+      final remotePosts = await FirestoreService.instance.fetchPosts();
+      if (remotePosts.isNotEmpty) {
+        _posts = remotePosts;
+      }
+
+      final remoteOffers = await FirestoreService.instance.fetchOffers();
+      if (remoteOffers.isNotEmpty) {
+        _offers = remoteOffers;
+      }
+
+      final remoteSessions = await FirestoreService.instance.fetchSessions();
+      if (remoteSessions.isNotEmpty) {
+        _sessions = remoteSessions;
+      }
+
+      final remoteNotifs = await FirestoreService.instance.fetchNotifications();
+      if (remoteNotifs.isNotEmpty) {
+        _notifications = remoteNotifs;
+      }
+    } catch (e) {
+      debugPrint('Sync error: $e');
+    } finally {
+      _isLoadingFromFirestore = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> clearAllAccountsAndData() async {
+    _users.clear();
+    _currentUser = null;
+    _posts = [];
+    _offers = [];
+    _notifications = [];
+    _sessions = [];
+    notifyListeners();
+    await FirestoreService.instance.clearAllData();
   }
 
   UserProfile? get currentUser => _currentUser;
@@ -217,6 +273,7 @@ class AppState extends ChangeNotifier {
     );
 
     _posts = [..._posts, newPost];
+    FirestoreService.instance.savePost(newPost);
     notifyListeners();
     return null;
   }
@@ -321,6 +378,8 @@ class AppState extends ChangeNotifier {
 
     _offers = [..._offers, newOffer];
     _notifications = [..._notifications, newNotif];
+    FirestoreService.instance.saveOffer(newOffer);
+    FirestoreService.instance.saveNotification(newNotif);
     notifyListeners();
     return null;
   }
@@ -440,6 +499,12 @@ class AppState extends ChangeNotifier {
         ));
 
     _notifications = [..._notifications, acceptedNotif, ...declinedNotifs];
+    FirestoreService.instance.saveSession(newSession);
+    FirestoreService.instance.savePost(post.copyWith(status: PostStatus.matched));
+    FirestoreService.instance.saveNotification(acceptedNotif);
+    for (var n in declinedNotifs) {
+      FirestoreService.instance.saveNotification(n);
+    }
     notifyListeners();
     return null;
   }
@@ -874,6 +939,7 @@ class AppState extends ChangeNotifier {
 
     _users[key] = newUser;
     _currentUser = newUser;
+    FirestoreService.instance.saveUser(newUser);
     notifyListeners();
     return null;
   }
@@ -903,6 +969,7 @@ class AppState extends ChangeNotifier {
     final key = updatedProfile.username.toLowerCase();
     _users[key] = updatedProfile;
     _currentUser = updatedProfile;
+    FirestoreService.instance.saveUser(updatedProfile);
     notifyListeners();
   }
 }

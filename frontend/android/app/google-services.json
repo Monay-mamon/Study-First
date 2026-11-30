@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "666311152575",
+    "project_id": "study-first-app-2026",
+    "storage_bucket": "study-first-app-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666311152575:android:2dc3fccc8fc3331a60c70a",
+        "android_client_info": {
+          "package_name": "com.example.study_first"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLvOqpDp0gRg-JJmhVQIW6ArOk9ssN5KU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

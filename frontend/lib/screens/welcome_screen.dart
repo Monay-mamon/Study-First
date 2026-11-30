@@ -9,10 +9,10 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF8B2332), Color(0xFF4A121C)],
+          color: Color(0xFF781E2D),
+          image: DecorationImage(
+            image: AssetImage('assets/images/red_geometric_bg.png'),
+            fit: BoxFit.cover,
           ),
         ),
         child: SafeArea(

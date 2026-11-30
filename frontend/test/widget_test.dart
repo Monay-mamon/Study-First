@@ -19,7 +19,7 @@ void main() {
   });
 
   testWidgets('HomeScreen shows My Sessions and action buttons when logged in', (WidgetTester tester) async {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     await tester.pumpWidget(
@@ -35,7 +35,7 @@ void main() {
   });
 
   testWidgets('NeedTutorScreen shows post form', (WidgetTester tester) async {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     await tester.pumpWidget(
@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets('BrowsePostsScreen shows browse posts and other users posts', (WidgetTester tester) async {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     await tester.pumpWidget(
@@ -66,7 +66,7 @@ void main() {
   });
 
   testWidgets('NotificationsScreen shows seeded notification and accept button', (WidgetTester tester) async {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     await tester.pumpWidget(
@@ -81,7 +81,7 @@ void main() {
   });
 
   test('AppState enforces maximum of 3 open posts per user', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.register('student1', 'pass123');
 
     for (int i = 1; i <= 3; i++) {
@@ -104,7 +104,7 @@ void main() {
   });
 
   test('AppState tutor offer rules: own post, duplicate offer, max 3 pending offers', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
     final alicePostId = appState.openPostsBy('alice').first.id;
 
@@ -134,7 +134,7 @@ void main() {
   });
 
   test('AppState: accepting offer creates active session, matches post, declines other offers', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     final offerId = appState.offers.first.id;
@@ -153,7 +153,7 @@ void main() {
   });
 
   test('AppState: cancelPost declines pending offers', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
     const postId = 'post_1';
 
@@ -165,7 +165,7 @@ void main() {
   });
 
   test('AppState: contact visible only with active session or own profile', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
 
     expect(appState.hasActiveSessionBetween('alice', 'bob'), false);
@@ -177,7 +177,7 @@ void main() {
   });
 
   test('AppState Step 7 tests: updateSessionNote, cancel flow, complete flow, rateTutor', () {
-    final appState = AppState();
+    final appState = AppState(seedDemoData: true);
     appState.login('alice', 'demo123');
     const sessionId = 'session_charlie_alice';
 
