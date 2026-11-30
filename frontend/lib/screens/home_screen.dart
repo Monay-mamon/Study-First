@@ -138,239 +138,248 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Middle: My Sessions Section
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'My Sessions',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await appState.syncFromFirestore();
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Middle: My Sessions Section
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Sessions',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: (userSessions.isEmpty && sessionsToRateList.isEmpty)
-                        ? Center(
-                            child: Card(
-                              elevation: 0,
-                              color: theme.colorScheme.surfaceContainerHighest
-                                  .withOpacity(0.5),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: const Padding(
-                                padding: EdgeInsets.all(32.0),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.event_note,
-                                        size: 48, color: Colors.grey),
-                                    SizedBox(height: 16),
-                                    Text(
-                                      'No sessions yet. Become a tutor or request one below.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                          fontSize: 16, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: (userSessions.isEmpty && sessionsToRateList.isEmpty)
+                          ? SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              child: Center(
+                                child: Card(
+                                  elevation: 0,
+                                  color: theme.colorScheme.surfaceContainerHighest
+                                      .withOpacity(0.5),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(32.0),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.event_note,
+                                            size: 48, color: Colors.grey),
+                                        SizedBox(height: 16),
+                                        Text(
+                                          'No sessions yet. Become a tutor or request one below.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                              fontSize: 16, color: Colors.grey),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          )
-                        : ListView(
-                            children: [
-                              if (userSessions.isNotEmpty) ...[
-                                const Text(
-                                  'Active Sessions',
-                                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-                                ),
-                                const SizedBox(height: 8),
-                                ...userSessions.map((session) {
-                                  final isTutor = session.tutor.toLowerCase() ==
-                                      currentUser!.username.toLowerCase();
-                                  final otherUser =
-                                      isTutor ? session.tutee : session.tutor;
-                                  final roleText = isTutor
-                                      ? 'You are tutoring @$otherUser'
-                                      : '@$otherUser is tutoring you';
+                            )
+                          : ListView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              children: [
+                                if (userSessions.isNotEmpty) ...[
+                                  const Text(
+                                    'Active Sessions',
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...userSessions.map((session) {
+                                    final isTutor = session.tutor.toLowerCase() ==
+                                        currentUser!.username.toLowerCase();
+                                    final otherUser =
+                                        isTutor ? session.tutee : session.tutor;
+                                    final roleText = isTutor
+                                        ? 'You are tutoring @$otherUser'
+                                        : '@$otherUser is tutoring you';
 
-                                  String? pendingTag;
-                                  if (session.cancelRequestedBy != null) {
-                                    pendingTag = 'Cancel requested';
-                                  } else if (session.completeRequestedBy != null) {
-                                    pendingTag = 'Completion requested';
-                                  }
+                                    String? pendingTag;
+                                    if (session.cancelRequestedBy != null) {
+                                      pendingTag = 'Cancel requested';
+                                    } else if (session.completeRequestedBy != null) {
+                                      pendingTag = 'Completion requested';
+                                    }
 
-                                  return Card(
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    elevation: 2,
-                                    child: InkWell(
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => SessionDetailsScreen(sessionId: session.id),
-                                          ),
-                                        );
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(16.0),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Chip(
-                                                  label: Text(session.subject),
-                                                  backgroundColor: theme
-                                                      .colorScheme
-                                                      .primaryContainer,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  session.course,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 16,
-                                                  ),
-                                                ),
-                                                const Spacer(),
-                                                if (pendingTag != null)
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      elevation: 2,
+                                      child: InkWell(
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => SessionDetailsScreen(sessionId: session.id),
+                                            ),
+                                          );
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(16.0),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
                                                   Chip(
-                                                    label: Text(pendingTag),
-                                                    backgroundColor: theme.colorScheme.errorContainer,
-                                                    labelStyle: TextStyle(
-                                                      color: theme.colorScheme.onErrorContainer,
-                                                      fontSize: 12,
+                                                    label: Text(session.subject),
+                                                    backgroundColor: theme
+                                                        .colorScheme
+                                                        .primaryContainer,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(
+                                                    session.course,
+                                                    style: const TextStyle(
+                                                      fontWeight: FontWeight.bold,
+                                                      fontSize: 16,
                                                     ),
                                                   ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              roleText,
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color: theme.colorScheme.primary,
+                                                  const Spacer(),
+                                                  if (pendingTag != null)
+                                                    Chip(
+                                                      label: Text(pendingTag),
+                                                      backgroundColor: theme.colorScheme.errorContainer,
+                                                      labelStyle: TextStyle(
+                                                        color: theme.colorScheme.onErrorContainer,
+                                                        fontSize: 12,
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                roleText,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: theme.colorScheme.primary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                ],
+                                if (sessionsToRateList.isNotEmpty) ...[
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'Rate your tutor',
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ...sessionsToRateList.map((session) {
+                                    return Card(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      color: theme.colorScheme.secondaryContainer.withOpacity(0.3),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(16.0),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    '${session.subject} (${session.course})',
+                                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text('Tutor: @${session.tutor}'),
+                                                ],
+                                              ),
+                                            ),
+                                            FilledButton.icon(
+                                              onPressed: () => _showRatingDialog(context, session),
+                                              icon: const Icon(Icons.star, size: 16),
+                                              label: const Text('Rate'),
                                             ),
                                           ],
                                         ),
                                       ),
-                                    ),
-                                  );
-                                }),
+                                    );
+                                  }),
+                                ],
                               ],
-                              if (sessionsToRateList.isNotEmpty) ...[
-                                const SizedBox(height: 16),
-                                const Text(
-                                  'Rate your tutor',
-                                  style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-                                ),
-                                const SizedBox(height: 8),
-                                ...sessionsToRateList.map((session) {
-                                  return Card(
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    color: theme.colorScheme.secondaryContainer.withOpacity(0.3),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(16.0),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  '${session.subject} (${session.course})',
-                                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text('Tutor: @${session.tutor}'),
-                                              ],
-                                            ),
-                                          ),
-                                          FilledButton.icon(
-                                            onPressed: () => _showRatingDialog(context, session),
-                                            icon: const Icon(Icons.star, size: 16),
-                                            label: const Text('Rate'),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ],
-                          ),
-                  ),
-                ],
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          // Bottom: Pinned Action Buttons
-          SafeArea(
-            child: Container(
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const BrowsePostsScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.school),
-                      label: const Text('Become a tutor'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+            // Bottom: Pinned Action Buttons
+            SafeArea(
+              child: Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const BrowsePostsScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.school),
+                        label: const Text('Become a tutor'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const NeedTutorScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.help_outline),
-                      label: const Text('Need a tutor'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NeedTutorScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.help_outline),
+                        label: const Text('Need a tutor'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
