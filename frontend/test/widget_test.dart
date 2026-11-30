@@ -8,18 +8,23 @@ void main() {
   testWidgets('Study First app starts with AuthScreen', (WidgetTester tester) async {
     await tester.pumpWidget(const StudyFirstApp());
 
-    expect(find.text('Study First'), findsWidgets);
-    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
   });
 
   testWidgets('Login with demo user alice shows HomeScreen', (WidgetTester tester) async {
     await tester.pumpWidget(const StudyFirstApp());
 
+    // Enter username alice
     await tester.enterText(find.byType(TextField).at(0), 'alice');
+    // Enter password demo123
     await tester.enterText(find.byType(TextField).at(1), 'demo123');
-    await tester.tap(find.text('Login'));
+
+    // Tap Log in button
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
+    // Verify HomeScreen is shown
     expect(find.text('My Sessions'), findsOneWidget);
     expect(find.text('Become a tutor'), findsOneWidget);
     expect(find.text('Need a tutor'), findsOneWidget);
@@ -30,9 +35,10 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'alice');
     await tester.enterText(find.byType(TextField).at(1), 'demo123');
-    await tester.tap(find.text('Login'));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
+    // Tap "Need a tutor"
     await tester.tap(find.text('Need a tutor'));
     await tester.pumpAndSettle();
 
@@ -45,14 +51,17 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'alice');
     await tester.enterText(find.byType(TextField).at(1), 'demo123');
-    await tester.tap(find.text('Login'));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
+    // Tap "Become a tutor"
     await tester.tap(find.text('Become a tutor'));
     await tester.pumpAndSettle();
 
     expect(find.text('Browse Posts'), findsOneWidget);
+    // Bob's post (PHYS 101) should appear
     expect(find.text('PHYS 101'), findsOneWidget);
+    // Alice's own posts (MATH 101) should NOT appear in browse posts
     expect(find.text('MATH 101'), findsNothing);
   });
 
@@ -61,7 +70,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'alice');
     await tester.enterText(find.byType(TextField).at(1), 'demo123');
-    await tester.tap(find.text('Login'));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.notifications));
@@ -85,7 +94,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'alice');
     await tester.enterText(find.byType(TextField).at(1), 'demo123');
-    await tester.tap(find.text('Login'));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
     // Tap the seeded charlie session card on Home

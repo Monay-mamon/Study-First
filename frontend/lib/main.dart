@@ -19,8 +19,28 @@ class StudyFirstApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Study First',
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF781E2D),
+            primary: const Color(0xFF781E2D),
+          ),
+          scaffoldBackgroundColor: const Color(0xFFFAF5F3),
           useMaterial3: true,
+          cardTheme: CardTheme(
+            color: Colors.white,
+            elevation: 1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF781E2D),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
         ),
         home: const AppRoot(),
         debugShowCheckedModeBanner: false,
