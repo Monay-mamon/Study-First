@@ -68,6 +68,10 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() {
         _errorMessage = error;
       });
+    } else {
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     }
   }
 
