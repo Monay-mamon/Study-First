@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'data/app_state.dart';
-import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_setup_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() {
   runApp(const StudyFirstApp());
@@ -58,7 +58,7 @@ class AppRoot extends StatelessWidget {
       builder: (context, appState, child) {
         final user = appState.currentUser;
         if (user == null) {
-          return const AuthScreen();
+          return const WelcomeScreen();
         } else if (!user.profileComplete) {
           return const ProfileSetupScreen();
         } else {

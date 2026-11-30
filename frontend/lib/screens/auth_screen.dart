@@ -3,19 +3,26 @@ import 'package:provider/provider.dart';
 import '../data/app_state.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  final bool initialIsLogin;
+  const AuthScreen({super.key, this.initialIsLogin = true});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  bool _isLogin = true;
+  late bool _isLogin;
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   String? _errorMessage;
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _isLogin = widget.initialIsLogin;
+  }
 
   @override
   void dispose() {
@@ -30,9 +37,16 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = null;
     });
 
-    final username = _usernameController.text;
+    final username = _usernameController.text.trim();
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
+
+    if (username.isEmpty || password.isEmpty) {
+      setState(() {
+        _errorMessage = 'Username and password cannot be empty.';
+      });
+      return;
+    }
 
     if (!_isLogin && password != confirmPassword) {
       setState(() {
@@ -74,9 +88,20 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top Red Header Section
+              // Back Button & Top Red Header Section
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -163,7 +188,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _usernameController,
                           decoration: InputDecoration(
-                            hintText: 'alex.delacruz',
+                            hintText: 'Enter username',
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(
@@ -192,7 +217,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
-                            hintText: '••••••••',
+                            hintText: 'Enter password',
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(
@@ -235,7 +260,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             controller: _confirmPasswordController,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
-                              hintText: '••••••••',
+                              hintText: 'Confirm password',
                               filled: true,
                               fillColor: Colors.white,
                               border: OutlineInputBorder(
@@ -275,6 +300,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               setState(() {
                                 _isLogin = !_isLogin;
                                 _errorMessage = null;
+                                _usernameController.clear();
+                                _passwordController.clear();
+                                _confirmPasswordController.clear();
                               });
                             },
                             child: Text(
