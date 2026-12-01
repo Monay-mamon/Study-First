@@ -118,197 +118,209 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         title: const Text('Notifications'),
       ),
-      body: notifications.isEmpty
-          ? const Center(
-              child: Text(
-                'No notifications yet.',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: notifications.length,
-              itemBuilder: (context, index) {
-                final notif = notifications[index];
-
-                TutorOffer? offer;
-                if (notif.offerId != null) {
-                  offer = appState.offers.cast<TutorOffer?>().firstWhere(
-                        (o) => o?.id == notif.offerId,
-                        orElse: () => null,
-                      );
-                }
-
-                TutoringSession? session;
-                if (notif.sessionId != null) {
-                  session = appState.sessionById(notif.sessionId!);
-                }
-
-                final isPendingOffer = notif.type == NotificationType.newOffer &&
-                    offer?.status == OfferStatus.pending;
-
-                String? tutorUsername;
-                if (isPendingOffer && offer != null) {
-                  tutorUsername = offer.tutor;
-                }
-
-                IconData iconData;
-                Color iconColor;
-                switch (notif.type) {
-                  case NotificationType.offerAccepted:
-                  case NotificationType.cancelConfirmed:
-                    iconData = Icons.check_circle;
-                    iconColor = Colors.green;
-                    break;
-                  case NotificationType.offerDeclined:
-                  case NotificationType.cancelDeclined:
-                    iconData = Icons.cancel;
-                    iconColor = Colors.red;
-                    break;
-                  case NotificationType.cancelRequested:
-                    iconData = Icons.warning;
-                    iconColor = Colors.orange;
-                    break;
-                  case NotificationType.completeRequested:
-                  case NotificationType.sessionCompleted:
-                    iconData = Icons.task_alt;
-                    iconColor = theme.colorScheme.primary;
-                    break;
-                  default:
-                    iconData = Icons.notifications;
-                    iconColor = theme.colorScheme.primary;
-                }
-
-                final canOpenSession = notif.sessionId != null &&
-                    session != null &&
-                    session.status == SessionStatus.active;
-
-                final showRateButton = notif.type == NotificationType.sessionCompleted &&
-                    session?.rated == false &&
-                    session?.tutee.toLowerCase() == currentUser.username.toLowerCase();
-
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  color: notif.read
-                      ? theme.colorScheme.surface
-                      : theme.colorScheme.primaryContainer.withOpacity(0.2),
-                  elevation: notif.read ? 1 : 2,
-                  child: InkWell(
-                    onTap: canOpenSession
-                        ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => SessionDetailsScreen(sessionId: notif.sessionId!),
-                              ),
-                            );
-                          }
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(iconData, color: iconColor, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${notif.createdAt.month}/${notif.createdAt.day} ${notif.createdAt.hour.toString().padLeft(2, '0')}:${notif.createdAt.minute.toString().padLeft(2, '0')}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                              if (canOpenSession) ...[
-                                const Spacer(),
-                                const Text(
-                                  'Tap to view session',
-                                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          if (isPendingOffer && tutorUsername != null) ...[
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ProfileScreen(username: tutorUsername!),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                notif.message,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: theme.colorScheme.primary,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ] else ...[
-                            Text(
-                              notif.message,
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                          ],
-                          if (isPendingOffer && notif.offerId != null) ...[
-                            const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: () {
-                                    final error = appState.declineOffer(notif.offerId!);
-                                    if (error != null) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(error)),
-                                      );
-                                    } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Request declined')),
-                                      );
-                                    }
-                                  },
-                                  child: const Text('Decline'),
-                                ),
-                                const SizedBox(width: 12),
-                                FilledButton(
-                                  onPressed: () {
-                                    final error = appState.acceptOffer(notif.offerId!);
-                                    if (error != null) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(error)),
-                                      );
-                                    } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Session created')),
-                                      );
-                                    }
-                                  },
-                                  child: const Text('Accept'),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (showRateButton && session != null) ...[
-                            const SizedBox(height: 16),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: FilledButton.icon(
-                                onPressed: () => _showRatingDialog(context, session!),
-                                icon: const Icon(Icons.star, size: 16),
-                                label: const Text('Rate tutor'),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await appState.syncFromFirestore();
+        },
+        child: notifications.isEmpty
+            ? const SingleChildScrollView(
+                physics: AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: 300,
+                  child: Center(
+                    child: Text(
+                      'No notifications yet.',
+                      style: TextStyle(fontSize: 16, color: Colors.grey),
                     ),
                   ),
-                );
-              },
-            ),
+                ),
+              )
+            : ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16.0),
+                itemCount: notifications.length,
+                itemBuilder: (context, index) {
+                  final notif = notifications[index];
+
+                  TutorOffer? offer;
+                  if (notif.offerId != null) {
+                    offer = appState.offers.cast<TutorOffer?>().firstWhere(
+                          (o) => o?.id == notif.offerId,
+                          orElse: () => null,
+                        );
+                  }
+
+                  TutoringSession? session;
+                  if (notif.sessionId != null) {
+                    session = appState.sessionById(notif.sessionId!);
+                  }
+
+                  final isPendingOffer = notif.type == NotificationType.newOffer &&
+                      offer?.status == OfferStatus.pending;
+
+                  String? tutorUsername;
+                  if (isPendingOffer && offer != null) {
+                    tutorUsername = offer.tutor;
+                  }
+
+                  IconData iconData;
+                  Color iconColor;
+                  switch (notif.type) {
+                    case NotificationType.offerAccepted:
+                    case NotificationType.cancelConfirmed:
+                      iconData = Icons.check_circle;
+                      iconColor = Colors.green;
+                      break;
+                    case NotificationType.offerDeclined:
+                    case NotificationType.cancelDeclined:
+                      iconData = Icons.cancel;
+                      iconColor = Colors.red;
+                      break;
+                    case NotificationType.cancelRequested:
+                      iconData = Icons.warning;
+                      iconColor = Colors.orange;
+                      break;
+                    case NotificationType.completeRequested:
+                    case NotificationType.sessionCompleted:
+                      iconData = Icons.task_alt;
+                      iconColor = theme.colorScheme.primary;
+                      break;
+                    default:
+                      iconData = Icons.notifications;
+                      iconColor = theme.colorScheme.primary;
+                  }
+
+                  final canOpenSession = notif.sessionId != null &&
+                      session != null &&
+                      session.status == SessionStatus.active;
+
+                  final showRateButton = notif.type == NotificationType.sessionCompleted &&
+                      session?.rated == false &&
+                      session?.tutee.toLowerCase() == currentUser.username.toLowerCase();
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    color: notif.read
+                        ? theme.colorScheme.surface
+                        : theme.colorScheme.primaryContainer.withOpacity(0.2),
+                    elevation: notif.read ? 1 : 2,
+                    child: InkWell(
+                      onTap: canOpenSession
+                          ? () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => SessionDetailsScreen(sessionId: notif.sessionId!),
+                                ),
+                              );
+                            }
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(iconData, color: iconColor, size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${notif.createdAt.month}/${notif.createdAt.day} ${notif.createdAt.hour.toString().padLeft(2, '0')}:${notif.createdAt.minute.toString().padLeft(2, '0')}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                if (canOpenSession) ...[
+                                  const Spacer(),
+                                  const Text(
+                                    'Tap to view session',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            if (isPendingOffer && tutorUsername != null) ...[
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ProfileScreen(username: tutorUsername!),
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  notif.message,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: theme.colorScheme.primary,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ] else ...[
+                              Text(
+                                notif.message,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                            ],
+                            if (isPendingOffer && notif.offerId != null) ...[
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      final error = appState.declineOffer(notif.offerId!);
+                                      if (error != null) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(error)),
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Request declined')),
+                                        );
+                                      }
+                                    },
+                                    child: const Text('Decline'),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  FilledButton(
+                                    onPressed: () {
+                                      final error = appState.acceptOffer(notif.offerId!);
+                                      if (error != null) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text(error)),
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Session created')),
+                                        );
+                                      }
+                                    },
+                                    child: const Text('Accept'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (showRateButton && session != null) ...[
+                              const SizedBox(height: 16),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: FilledButton.icon(
+                                  onPressed: () => _showRatingDialog(context, session!),
+                                  icon: const Icon(Icons.star, size: 16),
+                                  label: const Text('Rate tutor'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 }

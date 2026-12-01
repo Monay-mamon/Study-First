@@ -196,297 +196,303 @@ class _SessionDetailsScreenState extends State<SessionDetailsScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header status line
-                Card(
-                  color: session.status == SessionStatus.active
-                      ? theme.colorScheme.primaryContainer.withOpacity(0.3)
-                      : session.status == SessionStatus.completed
-                          ? Colors.green.withOpacity(0.1)
-                          : Colors.red.withOpacity(0.1),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Chip(label: Text(session.subject)),
-                            const SizedBox(width: 8),
-                            Text(
-                              session.course,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await appState.syncFromFirestore();
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(24.0),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Header status line
+                  Card(
+                    color: session.status == SessionStatus.active
+                        ? theme.colorScheme.primaryContainer.withOpacity(0.3)
+                        : session.status == SessionStatus.completed
+                            ? Colors.green.withOpacity(0.1)
+                            : Colors.red.withOpacity(0.1),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Chip(label: Text(session.subject)),
+                              const SizedBox(width: 8),
+                              Text(
+                                session.course,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Created: ${session.createdAt.month}/${session.createdAt.day}/${session.createdAt.year}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Status: ${session.status.name.toUpperCase()}${session.rated ? ' (Rated)' : ''}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: session.status == SessionStatus.active
-                                ? theme.colorScheme.primary
-                                : session.status == SessionStatus.completed
-                                    ? Colors.green
-                                    : Colors.red,
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Text(
+                            'Created: ${session.createdAt.month}/${session.createdAt.day}/${session.createdAt.year}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Status: ${session.status.name.toUpperCase()}${session.rated ? ' (Rated)' : ''}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: session.status == SessionStatus.active
+                                  ? theme.colorScheme.primary
+                                  : session.status == SessionStatus.completed
+                                      ? Colors.green
+                                      : Colors.red,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                // Profile Cards (Tutor & Tutee)
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildProfileCard(
-                        context,
-                        title: 'Tutor',
-                        profile: tutorProfile,
-                        username: session.tutor,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildProfileCard(
-                        context,
-                        title: 'Tutee',
-                        profile: tuteeProfile,
-                        username: session.tutee,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Notes Section
-                Text(
-                  "Tutor's Note",
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                _buildNoteBox(
-                  context,
-                  note: session.tutorNote,
-                  isOwn: isTutor,
-                  sessionId: session.id,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  "Tutee's Note",
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                _buildNoteBox(
-                  context,
-                  note: session.tuteeNote,
-                  isOwn: !isTutor,
-                  sessionId: session.id,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Agree on where and when here, then continue in your messaging app.',
-                  style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
-                ),
-                const SizedBox(height: 32),
-                // Actions depending on state
-                if (session.status != SessionStatus.active) ...[
-                  Center(
-                    child: Text(
-                      'This session is ${session.status.name}. No further actions available.',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
-                    ),
-                  ),
-                ] else ...[
-                  if (session.cancelRequestedBy != null) ...[
-                    if (session.cancelRequestedBy!.toLowerCase() == currentUser.username.toLowerCase()) ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Waiting for @$otherUsername to confirm cancellation',
-                              style: TextStyle(color: theme.colorScheme.onErrorContainer, fontWeight: FontWeight.bold),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton(
-                              onPressed: () {
-                                appState.withdrawCancelRequest(session.id);
-                              },
-                              child: const Text('Withdraw request'),
-                            ),
-                          ],
+                  const SizedBox(height: 20),
+                  // Profile Cards (Tutor & Tutee)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildProfileCard(
+                          context,
+                          title: 'Tutor',
+                          profile: tutorProfile,
+                          username: session.tutor,
                         ),
                       ),
-                    ] else ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              '@$otherUsername wants to cancel this session',
-                              style: TextStyle(color: theme.colorScheme.onErrorContainer, fontWeight: FontWeight.bold),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: () {
-                                    appState.declineCancel(session.id);
-                                  },
-                                  child: const Text('Keep session'),
-                                ),
-                                const SizedBox(width: 16),
-                                FilledButton(
-                                  onPressed: () {
-                                    appState.confirmCancel(session.id);
-                                    Navigator.pop(context);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Session cancelled')),
-                                    );
-                                  },
-                                  child: const Text('Confirm cancellation'),
-                                ),
-                              ],
-                            ),
-                          ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildProfileCard(
+                          context,
+                          title: 'Tutee',
+                          profile: tuteeProfile,
+                          username: session.tutee,
                         ),
                       ),
                     ],
-                  ] else if (session.completeRequestedBy != null) ...[
-                    if (session.completeRequestedBy!.toLowerCase() == currentUser.username.toLowerCase()) ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.tertiaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Waiting for @$otherUsername to confirm completion',
-                              style: TextStyle(color: theme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.bold),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            OutlinedButton(
-                              onPressed: () {
-                                appState.withdrawCompleteRequest(session.id);
-                              },
-                              child: const Text('Withdraw request'),
-                            ),
-                          ],
-                        ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Notes Section
+                  Text(
+                    "Tutor's Note",
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildNoteBox(
+                    context,
+                    note: session.tutorNote,
+                    isOwn: isTutor,
+                    sessionId: session.id,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    "Tutee's Note",
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildNoteBox(
+                    context,
+                    note: session.tuteeNote,
+                    isOwn: !isTutor,
+                    sessionId: session.id,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Agree on where and when here, then continue in your messaging app.',
+                    style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                  ),
+                  const SizedBox(height: 32),
+                  // Actions depending on state
+                  if (session.status != SessionStatus.active) ...[
+                    Center(
+                      child: Text(
+                        'This session is ${session.status.name}. No further actions available.',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
                       ),
-                    ] else ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.tertiaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              '@$otherUsername marked this session as completed',
-                              style: TextStyle(color: theme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.bold),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: () {
-                                    appState.withdrawCompleteRequest(session.id);
-                                  },
-                                  child: const Text('Not yet'),
-                                ),
-                                const SizedBox(width: 16),
-                                FilledButton(
-                                  onPressed: () {
-                                    appState.confirmComplete(session.id);
-                                    if (isTutor) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Session completed')),
-                                      );
-                                    } else {
-                                      _showRatingDialog(context, session);
-                                    }
-                                  },
-                                  child: const Text('Confirm completed'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   ] else ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              _showConfirmDialog(
-                                context,
-                                title: 'Cancel Session',
-                                content: 'Are you sure you want to request cancellation of this session?',
-                                onConfirm: () {
-                                  appState.requestCancel(session.id);
+                    if (session.cancelRequestedBy != null) ...[
+                      if (session.cancelRequestedBy!.toLowerCase() == currentUser.username.toLowerCase()) ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Waiting for @$otherUsername to confirm cancellation',
+                                style: TextStyle(color: theme.colorScheme.onErrorContainer, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: () {
+                                  appState.withdrawCancelRequest(session.id);
                                 },
-                              );
-                            },
-                            child: const Text('Cancel session'),
+                                child: const Text('Withdraw request'),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () {
-                              _showConfirmDialog(
-                                context,
-                                title: 'Complete Session',
-                                content: 'Are you sure you want to mark this session as completed?',
-                                onConfirm: () {
-                                  appState.requestComplete(session.id);
-                                },
-                              );
-                            },
-                            child: const Text('Session completed'),
+                      ] else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '@$otherUsername wants to cancel this session',
+                                style: TextStyle(color: theme.colorScheme.onErrorContainer, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      appState.declineCancel(session.id);
+                                    },
+                                    child: const Text('Keep session'),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  FilledButton(
+                                    onPressed: () {
+                                      appState.confirmCancel(session.id);
+                                      Navigator.pop(context);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Session cancelled')),
+                                      );
+                                    },
+                                    child: const Text('Confirm cancellation'),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
+                    ] else if (session.completeRequestedBy != null) ...[
+                      if (session.completeRequestedBy!.toLowerCase() == currentUser.username.toLowerCase()) ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Waiting for @$otherUsername to confirm completion',
+                                style: TextStyle(color: theme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: () {
+                                  appState.withdrawCompleteRequest(session.id);
+                                },
+                                child: const Text('Withdraw request'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '@$otherUsername marked this session as completed',
+                                style: TextStyle(color: theme.colorScheme.onTertiaryContainer, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      appState.withdrawCompleteRequest(session.id);
+                                    },
+                                    child: const Text('Not yet'),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  FilledButton(
+                                    onPressed: () {
+                                      appState.confirmComplete(session.id);
+                                      if (isTutor) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Session completed')),
+                                        );
+                                      } else {
+                                        _showRatingDialog(context, session);
+                                      }
+                                    },
+                                    child: const Text('Confirm completed'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ] else ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () {
+                                _showConfirmDialog(
+                                  context,
+                                  title: 'Cancel Session',
+                                  content: 'Are you sure you want to request cancellation of this session?',
+                                  onConfirm: () {
+                                    appState.requestCancel(session.id);
+                                  },
+                                );
+                              },
+                              child: const Text('Cancel session'),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () {
+                                _showConfirmDialog(
+                                  context,
+                                  title: 'Complete Session',
+                                  content: 'Are you sure you want to mark this session as completed?',
+                                  onConfirm: () {
+                                    appState.requestComplete(session.id);
+                                  },
+                                );
+                              },
+                              child: const Text('Session completed'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
