@@ -25,7 +25,44 @@ class AppState extends ChangeNotifier {
     syncFromFirestore();
   }
 
+  // Tracks in-flight Firestore writes so a refresh never reads stale data
+  // before our own changes have finished saving.
+  final Set<Future<void>> _pendingWrites = {};
+
+  void _track(Future<void> write) {
+    _pendingWrites.add(write);
+    write.whenComplete(() => _pendingWrites.remove(write));
+  }
+
+  void _persistSession(String id) {
+    final s = sessionById(id);
+    if (s != null) _track(FirestoreService.instance.saveSession(s));
+  }
+
+  void _persistOffer(String id) {
+    for (final o in _offers) {
+      if (o.id == id) _track(FirestoreService.instance.saveOffer(o));
+    }
+  }
+
+  void _persistPost(String id) {
+    for (final p in _posts) {
+      if (p.id == id) _track(FirestoreService.instance.savePost(p));
+    }
+  }
+
+  void _persistNotifs(Iterable<AppNotification> notifs) {
+    for (final n in notifs) {
+      _track(FirestoreService.instance.saveNotification(n));
+    }
+  }
+
   Future<void> syncFromFirestore() async {
+    // Let any unsaved local changes reach Firestore first.
+    if (_pendingWrites.isNotEmpty) {
+      await Future.wait(_pendingWrites.toList());
+    }
+
     _isLoadingFromFirestore = true;
     notifyListeners();
 
@@ -34,6 +71,10 @@ class AppState extends ChangeNotifier {
       if (remoteUsers.isNotEmpty) {
         _users.clear();
         _users.addAll(remoteUsers);
+        if (_currentUser != null) {
+          final fresh = _users[_currentUser!.username.toLowerCase()];
+          if (fresh != null) _currentUser = fresh;
+        }
       }
 
       final remotePosts = await FirestoreService.instance.fetchPosts();
@@ -318,7 +359,13 @@ class AppState extends ChangeNotifier {
           read: false,
         ));
 
-    _notifications = [..._notifications, ...cancelNotifs];
+    final cancelNotifList = cancelNotifs.toList();
+    _notifications = [..._notifications, ...cancelNotifList];
+    _persistPost(id);
+    for (final o in pendingForPost) {
+      _persistOffer(o.id);
+    }
+    _persistNotifs(cancelNotifList);
     notifyListeners();
     return null;
   }
@@ -391,6 +438,7 @@ class AppState extends ChangeNotifier {
       }
       return o;
     }).toList();
+    _persistOffer(id);
     notifyListeners();
   }
 
@@ -500,6 +548,9 @@ class AppState extends ChangeNotifier {
 
     _notifications = [..._notifications, acceptedNotif, ...declinedNotifs];
     FirestoreService.instance.saveSession(newSession);
+    for (final o in _offers.where((o) => o.postId == offer.postId)) {
+      _track(FirestoreService.instance.saveOffer(o));
+    }
     FirestoreService.instance.savePost(post.copyWith(status: PostStatus.matched));
     FirestoreService.instance.saveNotification(acceptedNotif);
     for (var n in declinedNotifs) {
@@ -547,6 +598,8 @@ class AppState extends ChangeNotifier {
     );
 
     _notifications = [..._notifications, declineNotif];
+    _persistOffer(offerId);
+    _persistNotifs([declineNotif]);
     notifyListeners();
     return null;
   }
@@ -588,6 +641,7 @@ class AppState extends ChangeNotifier {
       return s;
     }).toList();
 
+    _persistSession(sessionId);
     notifyListeners();
     return null;
   }
@@ -627,6 +681,8 @@ class AppState extends ChangeNotifier {
       read: false,
     );
     _notifications = [..._notifications, notif];
+    _persistSession(sessionId);
+    _persistNotifs([notif]);
     notifyListeners();
     return null;
   }
@@ -646,6 +702,7 @@ class AppState extends ChangeNotifier {
       }
       return s;
     }).toList();
+    _persistSession(sessionId);
     notifyListeners();
     return null;
   }
@@ -679,6 +736,8 @@ class AppState extends ChangeNotifier {
       read: false,
     );
     _notifications = [..._notifications, notif];
+    _persistSession(sessionId);
+    _persistNotifs([notif]);
     notifyListeners();
     return null;
   }
@@ -712,6 +771,8 @@ class AppState extends ChangeNotifier {
       read: false,
     );
     _notifications = [..._notifications, notif];
+    _persistSession(sessionId);
+    _persistNotifs([notif]);
     notifyListeners();
     return null;
   }
@@ -754,6 +815,8 @@ class AppState extends ChangeNotifier {
       read: false,
     );
     _notifications = [..._notifications, notif];
+    _persistSession(sessionId);
+    _persistNotifs([notif]);
     notifyListeners();
     return null;
   }
@@ -773,6 +836,7 @@ class AppState extends ChangeNotifier {
       }
       return s;
     }).toList();
+    _persistSession(sessionId);
     notifyListeners();
     return null;
   }
@@ -816,6 +880,8 @@ class AppState extends ChangeNotifier {
     );
 
     _notifications = [..._notifications, notifTutor, notifTutee];
+    _persistSession(sessionId);
+    _persistNotifs([notifTutor, notifTutee]);
     notifyListeners();
     return null;
   }
@@ -865,6 +931,8 @@ class AppState extends ChangeNotifier {
       _currentUser = updatedTutorProfile;
     }
 
+    _persistSession(sessionId);
+    _track(FirestoreService.instance.saveUser(updatedTutorProfile));
     notifyListeners();
     return null;
   }
@@ -891,6 +959,12 @@ class AppState extends ChangeNotifier {
   }
 
   void markAllRead(String username) {
+    final changed = _notifications
+        .where((n) =>
+            n.recipient.toLowerCase() == username.toLowerCase() && !n.read)
+        .map((n) => n.copyWith(read: true))
+        .toList();
+    _persistNotifs(changed);
     _notifications = _notifications.map((n) {
       if (n.recipient.toLowerCase() == username.toLowerCase() && !n.read) {
         return n.copyWith(read: true);

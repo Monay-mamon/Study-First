@@ -156,8 +156,16 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: (userSessions.isEmpty && sessionsToRateList.isEmpty)
-                        ? Center(
+                    child: RefreshIndicator(
+                      onRefresh: () => appState.syncFromFirestore(),
+                      child: (userSessions.isEmpty && sessionsToRateList.isEmpty)
+                        ? LayoutBuilder(
+                            builder: (context, constraints) => SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                    minHeight: constraints.maxHeight),
+                                child: Center(
                             child: Card(
                               elevation: 0,
                               color: theme.colorScheme.surfaceContainerHighest
@@ -183,8 +191,12 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
+                          ),
+                              ),
+                            ),
                           )
                         : ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             children: [
                               if (userSessions.isNotEmpty) ...[
                                 const Text(
@@ -310,6 +322,7 @@ class HomeScreen extends StatelessWidget {
                               ],
                             ],
                           ),
+                    ),
                   ),
                 ],
               ),
